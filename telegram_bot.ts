@@ -1,4 +1,3 @@
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts"
 import { Bot, webhookCallback } from "https://deno.land/x/grammy@v1.21.1/mod.ts"
 
 const botToken = Deno.env.get("TELEGRAM_BOT_TOKEN")
@@ -92,7 +91,7 @@ bot.command("create_topics", async (ctx) => {
 // Webhook handler
 const handleUpdate = webhookCallback(bot, "std/http")
 
-serve(async (req) => {
+Deno.serve(async (req) => {
   try {
     const url = new URL(req.url)
     if (req.method === "POST" && url.pathname.slice(1) === "telegram-webhook") {
@@ -103,4 +102,4 @@ serve(async (req) => {
     console.error("Webhook error:", err)
     return new Response("Internal Server Error", { status: 500 })
   }
-}, { hostname: "0.0.0.0", port: 8000 })
+})
