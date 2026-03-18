@@ -6,17 +6,14 @@ if (!botToken) throw new Error("TELEGRAM_BOT_TOKEN is not set")
 
 const bot = new Bot(botToken)
 
-// Цвета для топиков (если нет Premium иконок)
-// 7322096=синий, 16766590=жёлтый, 13338331=фиолетовый,
-// 9367192=зелёный, 16749490=розовый, 16478047=красный
-const TOPICS: { name: string; color: number }[] = [
-  { name: "Задачи",        color: 9367192  }, // зелёный
-  { name: "Материалы",     color: 7322096  }, // синий
-  { name: "Обсуждения",    color: 13338331 }, // фиолетовый
-  { name: "Превью",        color: 16766590 }, // жёлтый
-  { name: "Preproduction", color: 16478047 }, // красный
-  { name: "Референсы",     color: 16749490 }, // розовый
-  { name: "Archive",       color: 7322096  }, // синий
+const TOPICS: { name: string; emoji: string }[] = [
+  { name: "Задачи",        emoji: "✅" },
+  { name: "Материалы",     emoji: "📁" },
+  { name: "Обсуждения",    emoji: "💬" },
+  { name: "Превью",        emoji: "👀" },
+  { name: "Preproduction", emoji: "🎬" },
+  { name: "Референсы",     emoji: "📺" },
+  { name: "Archive",       emoji: "🗳" },
 ]
 
 async function isAdmin(chatId: number, userId: number): Promise<boolean> {
@@ -26,6 +23,15 @@ async function isAdmin(chatId: number, userId: number): Promise<boolean> {
   } catch (e) {
     console.error("isAdmin error:", e)
     return false
+  }
+}
+
+async function getEmojiId(emoji: string): Promise<string | undefined> {
+  try {
+    const stickers = await bot.api.getForumTopicIconStickers()
+    return stickers.find(s => s.emoji === emoji)?.custom_emoji_id
+  } catch {
+    return undefined
   }
 }
 
@@ -66,7 +72,10 @@ bot.command("create_topics", async (ctx) => {
 
   for (const topic of TOPICS) {
     try {
-      await bot.api.createForumTopic(chatId, topic.name, { icon_color: topic.color })
+      const emojiId = await getEmojiId(topic.emoji)
+      await bot.api.createForumTopic(chatId, topic.name, {
+        ...(emojiId ? { icon_custom_emoji_id: emojiId } : {})
+      })
       created.push(topic.name)
     } catch (e) {
       console.error(`Ошибка создания топика "${topic.name}":`, e)
@@ -94,4 +103,4 @@ serve(async (req) => {
     console.error("Webhook error:", err)
     return new Response("Internal Server Error", { status: 500 })
   }
-})
+}, { hostname: "0.0.0.0", port: 8000 })
